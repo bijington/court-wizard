@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewModels="clr-namespace:CourtWizard.HeraldsEye"
+    x:Class="CourtWizard.HeraldsEye.HeraldsEyePage"
+    x:DataType="viewModels:HeraldsEyePageViewModel">
+
+    <ScrollView>
+        <Border Style="{StaticResource ScrollPanel}">
+            <VerticalStackLayout
+                Padding="30,0"
+                Spacing="25">
+                <Label
+                    Text="Heralds Eye"
+                    Style="{StaticResource PageTitleLabel}" />
+                
+                <Grid
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="25">
+                    <Button
+                        Text="Select Relic"
+                        Command="{Binding ChooseCommand}" />
+
+                    <Button
+                        Text="Capture Vision"
+                        Grid.Column="1"
+                        Command="{Binding CaptureCommand}" />
+                </Grid>
+
+                <!-- captured photo preview -->
+                <Image
+                    x:Name="CapturedImage"
+                    Source="{Binding CapturedImageSource}"
+                    HeightRequest="200"
+                    Aspect="AspectFit" />
+                
+                <Button
+                    Text="Classify"
+                    Command="{Binding ClassifyCommand}" />
+
+                <!-- prediction results -->
+                <CollectionView
+                    ItemsSource="{Binding Predictions}"
+                    SelectionMode="None"
+                    BackgroundColor="Yellow"
+                    HeightRequest="200"
+                    MinimumWidthRequest="200">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:Prediction">
+                            <StackLayout Padding="5">
+                                <Label Text="{Binding Label}" FontAttributes="Bold" />
+                                <Label Text="{Binding Confidence, StringFormat='{0:P1}'}" />
+                            </StackLayout>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+        </Border>
+    </ScrollView>
+
+</ContentPage>

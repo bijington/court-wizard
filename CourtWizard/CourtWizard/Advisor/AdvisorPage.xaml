@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:advisor="clr-namespace:CourtWizard.Advisor"
+    x:Class="CourtWizard.Advisor.AdvisorPage"
+    x:DataType="advisor:AdvisorPageViewModel">
+
+    <Grid
+        ColumnDefinitions="*,Auto"
+        RowDefinitions="Auto,*,Auto"
+        Padding="20,0"
+        RowSpacing="25">
+        <Label
+            Text="Advisor"
+            Style="{StaticResource PageTitleLabel}" 
+            Grid.ColumnSpan="2" />
+        
+        <Editor
+            Text="{Binding UserPrompt}"
+            Placeholder="Enter your question"
+            Grid.Row="2" />
+
+        <Button
+            Text="Send"
+            Command="{Binding SendCommand}"
+            Grid.Column="1"
+            Grid.Row="2" />
+
+        <CollectionView
+            ItemsSource="{Binding AdvisorEntries}"
+            Grid.Row="1"
+            Grid.ColumnSpan="2">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="advisor:AdvisorEntry">
+                    <Border 
+                        HorizontalOptions="Start"
+                        BackgroundColor="LightBlue"
+                        Margin="10"
+                        StrokeShape="RoundRectangle 8"
+                        Padding="10">
+                        
+                        <Border.Triggers>
+                            <DataTrigger 
+                                TargetType="Border"
+                                Binding="{Binding IsUserSent}"
+                                Value="True">
+                                <Setter
+                                    Property="HorizontalOptions"
+                                    Value="End" />
+                                
+                                <Setter
+                                    Property="BackgroundColor"
+                                    Value="LightGreen" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        
+                        <Label 
+                            Text="{Binding Message}"
+                            LineBreakMode="WordWrap"/>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

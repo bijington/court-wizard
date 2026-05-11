@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:quest="clr-namespace:CourtWizard.Quest"
+    x:Class="CourtWizard.Quest.QuestGeneratorPage"
+    x:DataType="quest:QuestGeneratorPageViewModel">
+    
+    <ScrollView>
+        <Border Style="{StaticResource ScrollPanel}">
+            <VerticalStackLayout Spacing="18">
+
+                <Label
+                    Text="Quest Scroll"
+                    Style="{StaticResource PageTitleLabel}" />
+
+                <Label
+                    Text="Ask the Court Wizard to conjure a quest."
+                    Style="{StaticResource SectionTitleLabel}" />
+
+                <Editor
+                    Text="{Binding UserPrompt}"
+                    Placeholder="Enter your request..." />
+
+                <Button
+                    Text="Summon Quest"
+                    Command="{Binding GenerateCommand}" />
+
+                <ActivityIndicator IsRunning="{Binding IsProcessingRequest}" />
+
+                <Border Style="{StaticResource ParchmentCard}">
+                    <Label Text="{Binding Response}" />
+                </Border>
+
+            </VerticalStackLayout>
+        </Border>
+    </ScrollView>
+</ContentPage>

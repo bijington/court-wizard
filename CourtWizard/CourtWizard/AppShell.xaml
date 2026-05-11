@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="CourtWizard.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:advisor="clr-namespace:CourtWizard.Advisor"
+    xmlns:arcaneLens="clr-namespace:CourtWizard.ArcaneLens"
+    xmlns:heraldsEye="clr-namespace:CourtWizard.HeraldsEye"
+    xmlns:quest="clr-namespace:CourtWizard.Quest"
+    NavBarIsVisible="False"
+    Title="CourtWizard">
+
+    <TabBar>
+        <ShellContent
+            Title="Advisor"
+            Icon="advisor.png"
+            ContentTemplate="{DataTemplate advisor:AdvisorPage}"
+            Route="AdvisorPage" />
+
+        <ShellContent
+            Title="Arcane Lens"
+            Icon="arcane_lens.png"
+            ContentTemplate="{DataTemplate arcaneLens:ArcaneLensPage}"
+            Route="ArcaneLensPage" />
+        
+        <ShellContent
+            Title="Quest"
+            Icon="quest.png"
+            ContentTemplate="{DataTemplate quest:QuestGeneratorPage}"
+            Route="QuestGeneratorPage" />
+        
+        <ShellContent
+            Title="Heralds Eye"
+            Icon="heralds_eye.png"
+            ContentTemplate="{DataTemplate heraldsEye:HeraldsEyePage}"
+            Route="HeraldsEyePage" />
+    </TabBar>
+
+</Shell>
