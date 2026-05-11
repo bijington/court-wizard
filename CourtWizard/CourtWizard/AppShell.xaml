@@ -7,7 +7,7 @@
     xmlns:arcaneLens="clr-namespace:CourtWizard.ArcaneLens"
     xmlns:heraldsEye="clr-namespace:CourtWizard.HeraldsEye"
     xmlns:quest="clr-namespace:CourtWizard.Quest"
-    NavBarIsVisible="False"
+    
     Title="CourtWizard">
 
     <TabBar>

@@ -22,7 +22,7 @@
         <ApplicationTitle>CourtWizard</ApplicationTitle>
 
         <!-- App Identifier -->
-        <ApplicationId>com.companyname.courtwizard</ApplicationId>
+        <ApplicationId>com.tinysoft.colours</ApplicationId>
 
         <!-- Versions -->
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
@@ -67,18 +67,20 @@
 
     <ItemGroup>
         <PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
+        <PackageReference Include="CommunityToolkit.Maui" Version="13.0.0" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
         <PackageReference Include="Microsoft.Extensions.AI" Version="10.3.0" />
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.3.0" />
         <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
-        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)"/>
-        <PackageReference Include="Microsoft.Maui.Essentials" Version="$(MauiVersion)"/>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.60"/>
+        <PackageReference Include="Microsoft.Maui.Essentials" Version="10.0.60"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0"/>
         <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.2" />
         <!-- Currently required to ensure frameworks are correctly referenced -->
         <PackageReference Include="Microsoft.ML.OnnxRuntime.Extensions.Dummy" Version="0.13.0" />
         <PackageReference Include="Microsoft.ML.Tokenizers" Version="2.0.0" />
         <PackageReference Include="Microsoft.ML.Tokenizers.Data.Gpt2" Version="2.0.0" />
+        <PackageReference Include="Microsoft.Recognizers.Text.Number" Version="1.8.9" />
         <PackageReference Include="Shiny.Extensions.Configuration" Version="3.3.4" />
         <PackageReference Include="SkiaSharp" Version="3.119.2" />
     </ItemGroup>

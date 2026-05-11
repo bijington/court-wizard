@@ -36,5 +36,9 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>CourtWizard uses speech recognition to let you log shots hands-free while brewing.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CourtWizard needs microphone access to hear your voice commands.</string>
 </dict>
 </plist>

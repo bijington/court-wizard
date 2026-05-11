@@ -7,6 +7,12 @@
     x:Class="CourtWizard.Advisor.AdvisorPage"
     x:DataType="advisor:AdvisorPageViewModel">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem 
+            Text="?" 
+            Command="{Binding SummonCommand}"/>
+    </ContentPage.ToolbarItems>
+    
     <Grid
         ColumnDefinitions="*,Auto"
         RowDefinitions="Auto,*,Auto"

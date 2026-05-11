@@ -1,9 +1,12 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using CommunityToolkit.Maui;
+using CommunityToolkit.Maui.Media;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using CourtWizard.Advisor;
 using CourtWizard.ArcaneLens;
 using CourtWizard.HeraldsEye;
 using CourtWizard.Quest;
+using CourtWizard.Speech;
 
 namespace CourtWizard;
 
@@ -14,6 +17,7 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .UseMauiCommunityToolkit()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -42,6 +46,17 @@ public static class MauiProgram
             .AddArcaneLens()
             .AddHeraldsEye()
             .AddQuest();
+        
+        // Voice command services
+        // Use online SpeechToText for better accuracy (uses Apple's cloud services like Notes app)
+        builder.Services.AddSingleton<ISpeechToText>(SpeechToText.Default);
+        builder.Services.AddSingleton<ISpeechRecognitionService, SpeechRecognitionService>();
+        // builder.Services.AddSingleton<IDataChangeNotifier, DataChangeNotifier>();
+        builder.Services.AddSingleton<INavigationRegistry, NavigationRegistry>();
+        builder.Services.AddScoped<IVoiceCommandService, VoiceCommandService>();
+
+        // Voice overlay using WindowOverlay pattern (cross-platform)
+        builder.UseVoiceOverlay();
 
         return builder.Build();
     }
