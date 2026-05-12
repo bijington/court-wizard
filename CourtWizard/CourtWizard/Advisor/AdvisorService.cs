@@ -24,7 +24,7 @@ public class AdvisorService
                 model = "gpt-4o-mini",
                 messages = new[]
                 {
-                    new { role = "system", content = "You are a helpful medieval advisor, providing guidance and assistance in a medieval setting." },
+                    //new { role = "system", content = "You are a helpful medieval advisor, providing guidance and assistance in a medieval setting." },
                     new { role = "user", content = prompt }
                 }
             };

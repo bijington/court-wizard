@@ -7,12 +7,6 @@
     x:Class="CourtWizard.Advisor.AdvisorPage"
     x:DataType="advisor:AdvisorPageViewModel">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem 
-            Text="?" 
-            Command="{Binding SummonCommand}"/>
-    </ContentPage.ToolbarItems>
-    
     <Grid
         ColumnDefinitions="*,Auto"
         RowDefinitions="Auto,*,Auto"
@@ -22,6 +16,12 @@
             Text="Advisor"
             Style="{StaticResource PageTitleLabel}" 
             Grid.ColumnSpan="2" />
+        
+        <Button 
+            Text="?" 
+            Command="{Binding SummonCommand}"
+            Grid.Column="1"
+            HorizontalOptions="End" />
         
         <Editor
             Text="{Binding UserPrompt}"

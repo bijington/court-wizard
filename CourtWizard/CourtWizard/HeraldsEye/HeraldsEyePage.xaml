@@ -8,56 +8,51 @@
     x:DataType="viewModels:HeraldsEyePageViewModel">
 
     <ScrollView>
-        <Border Style="{StaticResource ScrollPanel}">
-            <VerticalStackLayout
-                Padding="30,0"
-                Spacing="25">
-                <Label
-                    Text="Heralds Eye"
-                    Style="{StaticResource PageTitleLabel}" />
-                
-                <Grid
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="25">
-                    <Button
-                        Text="Select Relic"
-                        Command="{Binding ChooseCommand}" />
+        <VerticalStackLayout
+            Padding="30,0"
+            Spacing="25">
+            <Label
+                Text="Heralds Eye"
+                Style="{StaticResource PageTitleLabel}" />
 
-                    <Button
-                        Text="Capture Vision"
-                        Grid.Column="1"
-                        Command="{Binding CaptureCommand}" />
-                </Grid>
-
-                <!-- captured photo preview -->
-                <Image
-                    x:Name="CapturedImage"
-                    Source="{Binding CapturedImageSource}"
-                    HeightRequest="200"
-                    Aspect="AspectFit" />
-                
+            <Grid
+                ColumnDefinitions="*,*"
+                ColumnSpacing="25">
                 <Button
-                    Text="Classify"
-                    Command="{Binding ClassifyCommand}" />
+                    Text="Select Relic"
+                    Command="{Binding ChooseCommand}" />
 
-                <!-- prediction results -->
-                <CollectionView
-                    ItemsSource="{Binding Predictions}"
-                    SelectionMode="None"
-                    BackgroundColor="Yellow"
-                    HeightRequest="200"
-                    MinimumWidthRequest="200">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="viewModels:Prediction">
-                            <StackLayout Padding="5">
-                                <Label Text="{Binding Label}" FontAttributes="Bold" />
-                                <Label Text="{Binding Confidence, StringFormat='{0:P1}'}" />
-                            </StackLayout>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
-            </VerticalStackLayout>
-        </Border>
+                <Button
+                    Text="Capture Vision"
+                    Grid.Column="1"
+                    Command="{Binding CaptureCommand}" />
+            </Grid>
+
+            <Image
+                x:Name="CapturedImage"
+                Source="{Binding CapturedImageSource}"
+                HeightRequest="200"
+                Aspect="AspectFit" />
+
+            <Button
+                Text="Classify"
+                Command="{Binding ClassifyCommand}" />
+
+            <CollectionView
+                ItemsSource="{Binding Predictions}"
+                SelectionMode="None"
+                HeightRequest="200"
+                MinimumWidthRequest="200">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:Prediction">
+                        <StackLayout Padding="5">
+                            <Label Text="{Binding Label}" FontAttributes="Bold" />
+                            <Label Text="{Binding Confidence, StringFormat='{0:P1}'}" />
+                        </StackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
     </ScrollView>
 
 </ContentPage>

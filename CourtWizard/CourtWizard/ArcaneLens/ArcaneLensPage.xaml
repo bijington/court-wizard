@@ -8,46 +8,44 @@
     x:DataType="arcaneLens:ArcaneLensPageViewModel">
 
     <ScrollView>
-        <Border Style="{StaticResource ScrollPanel}">
-            <VerticalStackLayout
-                Padding="30,0"
-                Spacing="25">
-                <Label
-                    Text="Arcane Lens"
-                    Style="{StaticResource PageTitleLabel}" />
-                
-                <Grid
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="25">
-                    <Button
-                        Text="Select Relic"
-                        Command="{Binding ChooseCommand}" />
+        <VerticalStackLayout
+            Padding="30,0"
+            Spacing="25">
+            <Label
+                Text="Arcane Lens"
+                Style="{StaticResource PageTitleLabel}" />
 
-                    <Button
-                        Text="Capture Vision"
-                        Grid.Column="1"
-                        Command="{Binding CaptureCommand}" />
-                </Grid>
-
-                <!-- captured photo preview -->
-                <Image
-                    Source="{Binding CapturedImageSource}"
-                    HeightRequest="200"
-                    Aspect="AspectFit"
-                    IsVisible="True" />
-
-                <Editor
-                    Text="{Binding UserPrompt}"
-                    Placeholder="Speak thy request" />
+            <Grid
+                ColumnDefinitions="*,*"
+                ColumnSpacing="25">
+                <Button
+                    Text="Select Relic"
+                    Command="{Binding ChooseCommand}" />
 
                 <Button
-                    Text="Summon"
-                    Command="{Binding SendCommand}" />
+                    Text="Capture Vision"
+                    Grid.Column="1"
+                    Command="{Binding CaptureCommand}" />
+            </Grid>
 
-                <ActivityIndicator IsRunning="{Binding IsProcessingRequest}" />
+            <!-- captured photo preview -->
+            <Image
+                Source="{Binding CapturedImageSource}"
+                HeightRequest="200"
+                Aspect="AspectFit"
+                IsVisible="True" />
 
-                <Label Text="{Binding Response}" />
-            </VerticalStackLayout>
-        </Border>
+            <Editor
+                Text="{Binding UserPrompt}"
+                Placeholder="Speak thy request" />
+
+            <Button
+                Text="Summon"
+                Command="{Binding SendCommand}" />
+
+            <ActivityIndicator IsRunning="{Binding IsProcessingRequest}" />
+
+            <Label Text="{Binding Response}" />
+        </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

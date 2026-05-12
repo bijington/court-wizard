@@ -5,8 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
     <!-- Page background -->
-    <Style TargetType="ContentPage">
-        <Setter Property="BackgroundColor" Value="{StaticResource DarkOak}" />
+    <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+        <Setter Property="BackgroundColor" Value="{StaticResource Parchment}" />
     </Style>
 
     <!-- Scroll-like content container -->
