@@ -1,6 +1,6 @@
 using Microsoft.Maui.Handlers;
 
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Voice command overlay that displays above all app content.
@@ -343,7 +343,7 @@ public class VoiceOverlayPanel : IWindowOverlayElement
                 // Show hint text when no transcript and no AI response
                 canvas.FontColor = Color.FromArgb("#FF888888");
                 var hintRect = new RectF(Padding, contentY, contentWidth, 60f);
-                canvas.DrawString("Say something like \"Log shot 18 in, 36 out, 28 seconds\"",
+                canvas.DrawString("Say something like \"Summon my arcane lens\"",
                     hintRect, HorizontalAlignment.Left, VerticalAlignment.Top);
             }
 

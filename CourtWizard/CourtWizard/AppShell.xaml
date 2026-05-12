@@ -15,25 +15,25 @@
             Title="Advisor"
             Icon="advisor.png"
             ContentTemplate="{DataTemplate advisor:AdvisorPage}"
-            Route="AdvisorPage" />
+            Route="advisor" />
 
         <ShellContent
             Title="Arcane Lens"
             Icon="arcane_lens.png"
             ContentTemplate="{DataTemplate arcaneLens:ArcaneLensPage}"
-            Route="ArcaneLensPage" />
+            Route="arcane-lens" />
         
         <ShellContent
             Title="Quest"
             Icon="quest.png"
             ContentTemplate="{DataTemplate quest:QuestGeneratorPage}"
-            Route="QuestGeneratorPage" />
+            Route="quests" />
         
         <ShellContent
             Title="Heralds Eye"
             Icon="heralds_eye.png"
             ContentTemplate="{DataTemplate heraldsEye:HeraldsEyePage}"
-            Route="HeraldsEyePage" />
+            Route="heralds-eye" />
     </TabBar>
 
 </Shell>

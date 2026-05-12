@@ -1,4 +1,4 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Registry for app navigation routes with descriptions for AI reasoning.

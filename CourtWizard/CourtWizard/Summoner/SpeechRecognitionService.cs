@@ -2,7 +2,7 @@ using CommunityToolkit.Maui.Media;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Speech recognition service using CommunityToolkit.Maui for on-device processing.

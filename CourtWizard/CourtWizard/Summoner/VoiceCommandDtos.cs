@@ -1,14 +1,11 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Input to the voice command service after speech recognition.
 /// </summary>
 public record VoiceCommandRequestDto(
     string Transcript,
-    double Confidence,
-    Guid? ActiveBagId = null,
-    Guid? ActiveEquipmentId = null,
-    Guid? ActiveUserId = null
+    double Confidence
 );
 
 /// <summary>

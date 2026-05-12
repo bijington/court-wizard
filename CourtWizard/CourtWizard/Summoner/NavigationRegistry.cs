@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Logging;
 
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Navigation registry that discovers Shell routes at runtime.
@@ -25,7 +25,7 @@ public class NavigationRegistry : INavigationRegistry
             ["advice"],
             IsShellRoute: true
         ),
-        ["arcane lens"] = new PageDescription(
+        ["arcane-lens"] = new PageDescription(
             "Arcane Lens",
             "Have the wise wizards from the sky inform explain what you are looking at.",
             ["arcane", "cloud base sourcery"],
@@ -39,7 +39,7 @@ public class NavigationRegistry : INavigationRegistry
             ["quest", "elder"],
             IsShellRoute: true
         ),
-        ["heralds eye"] = new PageDescription(
+        ["heralds-eye"] = new PageDescription(
             "Heralds Eye",
             "Summon a local wizard to unshrowd the mystery before you.",
             ["herald", "local"],
@@ -66,15 +66,12 @@ public class NavigationRegistry : INavigationRegistry
 
         _destinations.Clear();
 
-        // Add all known routes from our descriptions dictionary
+        // Add all known routes from our description dictionary
         // This includes both Shell routes and globally registered routes
-        foreach (var kvp in PageDescriptions)
+        foreach (var (route, desc) in PageDescriptions)
         {
-            var route = kvp.Key;
-            var desc = kvp.Value;
-            
             // Use absolute route format for Shell routes, relative for global routes
-            var fullRoute = desc.IsShellRoute ? $"//{route}" : route;
+            var fullRoute = desc.IsShellRoute ? $"///{route}" : route;
 
             var destination = new NavigationDestination
             {

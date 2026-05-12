@@ -1,4 +1,4 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Service for managing a persistent overlay that appears above all app content,

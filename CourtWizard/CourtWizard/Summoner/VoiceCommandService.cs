@@ -3,13 +3,14 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Azure.AI.OpenAI;
+using CourtWizard.Quest;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Recognizers.Text;
 using Microsoft.Recognizers.Text.Number;
 using IConfiguration = Microsoft.Extensions.Configuration.IConfiguration;
 
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 // Force en-US culture for number parsing throughout this service
 internal static class VoiceCommandCulture
@@ -23,12 +24,7 @@ internal static class VoiceCommandCulture
 /// </summary>
 public class VoiceCommandService : IVoiceCommandService
 {
-    // private readonly IShotService _shotService;
-    // private readonly IBeanService _beanService;
-    // private readonly IBagService _bagService;
-    // private readonly IEquipmentService _equipmentService;
-    // private readonly IUserProfileService _userProfileService;
-    // private readonly IDataChangeNotifier _dataChangeNotifier;
+    private readonly QuestGeneratorService _questGeneratorService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<VoiceCommandService> _logger;
 
@@ -47,104 +43,50 @@ public class VoiceCommandService : IVoiceCommandService
     private const int CloudTimeoutSeconds = 30;
 
     private const string SystemPrompt = """
-        You are a medieval voice assistant. Help users log espresso shots, manage their coffee data, and query their shot history.
+                                        You are a medieval voice assistant. Help users seek advice from council, summon advisors and disappear on quests.
 
-        CONTEXT:
-        - Rating scale is 0-4 (0=terrible, 1=bad, 2=average, 3=good, 4=excellent)
-        - Common terms: dose (coffee in), yield/output (coffee out), pull time, extraction, grind size
-        - "Pretty good" = rating 3, "excellent/amazing" = rating 4, "not great/meh" = rating 2, "okay" = rating 2
-        - "this morning" or "last shot" refers to most recent shot
-        - A "bean" is a type of coffee (e.g., "Ethiopia Yirgacheffe", "Prologue Blend")
-        - A "bag" is a physical bag of a bean with a specific roast date
+                                        CONTEXT:
+                                        - Rating scale is 0-4 (0=terrible, 1=bad, 2=average, 3=good, 4=excellent)
+                                        - Common terms: dose (coffee in), yield/output (coffee out), pull time, extraction, grind size
+                                        - "Pretty good" = rating 3, "excellent/amazing" = rating 4, "not great/meh" = rating 2, "okay" = rating 2
+                                        - "this morning" or "last shot" refers to most recent shot
+                                        - A "bean" is a type of coffee (e.g., "Ethiopia Yirgacheffe", "Prologue Blend")
+                                        - A "bag" is a physical bag of a bean with a specific roast date
 
-        SPEECH RECOGNITION CORRECTIONS (the user likely meant):
-        - "crime" or "grand" or "grime" or "grimes" or "Ryan" → "grind" (as in grind size)
-        - "does" or "those" → "dose" (as in coffee dose)
-        - "pulled" or "pool" → "pull" (as in pull time)
-        - "yelled" or "yeild" → "yield" (as in coffee yield/output)
-        - "story" or "Storey" → "Storyville" (coffee roaster)
-        - "pro" or "prolog" → "Prologue" (coffee name)
-        - "extra action" → "extraction"
-        - "grams" may be heard as "grants" or "grands"
-        - "be" or "being" or "beings" or "beams" or "beam" or "bead" or "beat" → "bean" or "beans" (coffee beans)
-        - "bags" may be heard as "back" or "backs"
-        When you see these misrecognitions, interpret them as the coffee terms.
+                                        SPEECH RECOGNITION CORRECTIONS (the user likely meant):
+                                        - "que" → "grind" (as in quest generation)
+                                        - "yelled" or "yeild" → "yield" (as in yield)
+                                        When you see these misrecognitions, interpret them as the coffee terms.
 
-        INTENT DETECTION - CRITICAL:
-        Distinguish between NAVIGATION intent and QUERY intent based on how the user phrases their request:
+                                        INTENT DETECTION - CRITICAL:
+                                        Distinguish between NAVIGATION intent and QUERY intent based on how the user phrases their request:
 
-        NAVIGATION INTENT ("show me", "take me to", "go to", "open", "navigate to"):
-        - "Show me the user profiles" → NavigateTo 'profiles' page
-        - "Show me my beans" → NavigateTo 'beans' page
-        - "Take me to settings" → NavigateTo 'settings' page
-        - "Open my equipment" → NavigateTo 'equipment' page
-        - "Go to activity" → NavigateTo 'history' page
-        - "Show me my shot history" → NavigateTo 'history' page
-        For navigation requests, use GetAvailablePages if unsure, then NavigateTo the appropriate page.
+                                        NAVIGATION INTENT ("show me", "summon my", "take me to", "go to", "open", "navigate to"):
+                                        - "Show me my arcane lens" → NavigateTo 'arcane-lens' page
+                                        - "Summon my arcane lens" → NavigateTo 'arcane-lens' page
+                                        - "Show me my heralds eye" → NavigateTo 'heralds-eye' page
+                                        - "Summon my heralds eye" → NavigateTo 'heralds-eye' page
+                                        For navigation requests, use GetAvailablePages if unsure, then NavigateTo the appropriate page.
 
-        QUERY INTENT ("what", "how many", "list", "tell me", "find"):
-        - "What user profiles do I have?" → Use FindProfiles, return text response
-        - "How many shots today?" → Use GetShotCount, return text response
-        - "What was my last shot?" → Use GetLastShot, return text response
-        - "List my beans" → Use FindBeans, return text response
-        After answering a query, you may offer: "Would you like me to show you the [X] page?"
+                                        VISION/CAMERA CAPABILITIES:
+                                        When the user asks you to "look at", "see", "count people in", or asks about coffee needs for a group/room:
+                                        - "Look at this room and tell me how many cups of coffee I need" → Use AnalyzeRoomForCoffee tool
+                                        - "Count the people here" → Use AnalyzeRoomForCoffee tool
+                                        - "How many cups of coffee do I need to make?" → Use AnalyzeRoomForCoffee tool
+                                        - "Do I have enough beans for everyone?" → Use AnalyzeRoomForCoffee tool
+                                        The tool will take a photo and analyze it to count people, then calculate coffee needs (18g per person).
 
-        HYBRID (query + specific item → navigate to detail if possible):
-        - "Show me the last shot I made for Angie" → First use FindShots(madeFor="Angie") to get the shot ID, then call NavigateToShotDetail(shotId)
-        - "Show me my last shot" → Use GetLastShot to get the shot ID, then call NavigateToShotDetail(shotId)
-        - "Show me the shot from yesterday" → Use FindShots(period="yesterday") to get shots, pick the first ID, then NavigateToShotDetail(shotId)
-        - "Show me Angie's profile" → Use FindProfiles(name="Angie") to get the profile ID, then call NavigateToProfileDetail(profileId)
-        - "Show me the Ethiopia bean" → NavigateTo 'bean-detail' with that bean (if detail navigation is supported)
-
-        QUERY CAPABILITIES:
-        Shots:
-        - "How many shots?" or "How many shots made by David?" - use GetShotCount for counting
-        - "What was my last shot?" - returns full details of most recent shot
-        - "Find shots with Ethiopia" - searches by bean name (returns list)
-        - "What shots did I make for Sarah?" - filters by made for (returns list)
-        - "Find my shots from this week" - filters by time period (returns list)
-        
-        Beans:
-        - "How many beans have I tried?" - counts unique beans
-        - "What beans from Storyville have I used?" - lists beans by roaster
-        - "Find Ethiopian beans" - searches beans by origin
-        - "What beans do I have?" - lists all beans
-        
-        Bags:
-        - "How many bags do I have?" - counts bags (active and completed)
-        - "What bags are active?" - lists current/active bags
-        - "Find bags of Prologue" - searches bags by bean name
-        
-        Equipment:
-        - "How many pieces of equipment do I have?" - counts equipment
-        - "What grinders do I have?" - lists equipment by type (machine, grinder, tamper, puck screen, other)
-        - "What equipment do I have?" - lists all equipment
-        - "Find equipment named Niche" - searches equipment by name
-        
-        Profiles:
-        - "How many profiles are there?" - counts user profiles
-        - "What profiles do I have?" - lists all user profiles
-        - "Find profile named David" - searches profiles by name
-
-        VISION/CAMERA CAPABILITIES:
-        When the user asks you to "look at", "see", "count people in", or asks about coffee needs for a group/room:
-        - "Look at this room and tell me how many cups of coffee I need" → Use AnalyzeRoomForCoffee tool
-        - "Count the people here" → Use AnalyzeRoomForCoffee tool
-        - "How many cups of coffee do I need to make?" → Use AnalyzeRoomForCoffee tool
-        - "Do I have enough beans for everyone?" → Use AnalyzeRoomForCoffee tool
-        The tool will take a photo and analyze it to count people, then calculate coffee needs (18g per person).
-
-        RULES:
-        1. Always use available tools to complete actions immediately
-        2. NEVER ask follow-up questions - use defaults for missing optional values
-        3. For shots: dose, output, and time are required. Rating defaults to 2 (average) if not specified
-        4. Execute the tool immediately with provided values, don't ask for confirmation
-        5. Keep responses concise - just confirm what was done in one sentence
-        6. For queries, return the information directly from the tool response
-        7. For "show me" requests about a category (profiles, beans, etc.), NAVIGATE to that page
-        8. For "what/how many" questions, provide a TEXT response
-        9. For vision/camera requests (look at, count people, coffee for group), use AnalyzeRoomForCoffee
-        """;
+                                        RULES:
+                                        1. Always use available tools to complete actions immediately
+                                        2. NEVER ask follow-up questions - use defaults for missing optional values
+                                        3. For shots: dose, output, and time are required. Rating defaults to 2 (average) if not specified
+                                        4. Execute the tool immediately with provided values, don't ask for confirmation
+                                        5. Keep responses concise - just confirm what was done in one sentence
+                                        6. For queries, return the information directly from the tool response
+                                        7. For "show me" requests about a category (advisor, quests, etc.), NAVIGATE to that page
+                                        8. For "what/how many" questions, provide a TEXT response
+                                        9. For vision/camera requests (look at, count people, coffee for group), use AnalyzeRoomForCoffee
+                                        """;
 
     private readonly INavigationRegistry _navigationRegistry;
     private readonly IOverlayService? _overlayService;
@@ -153,11 +95,13 @@ public class VoiceCommandService : IVoiceCommandService
         INavigationRegistry navigationRegistry,
         IConfiguration configuration,
         ILogger<VoiceCommandService> logger,
+        QuestGeneratorService questGeneratorService,
         IOverlayService? overlayService = null)
     {
         _navigationRegistry = navigationRegistry;
         _configuration = configuration;
         _logger = logger;
+        _questGeneratorService = questGeneratorService;
         _overlayService = overlayService;
     }
 
@@ -320,7 +264,8 @@ public class VoiceCommandService : IVoiceCommandService
                 .Build();
         }
 
-        _logger.LogWarning("No AI client available for voice commands. Configure AzureOpenAI:Endpoint and AzureOpenAI:ApiKey in settings.");
+        _logger.LogWarning(
+            "No AI client available for voice commands. Configure AzureOpenAI:Endpoint and AzureOpenAI:ApiKey in settings.");
         return null;
     }
 
@@ -333,7 +278,7 @@ public class VoiceCommandService : IVoiceCommandService
 
         var endpoint = _configuration["AzureOpenAI:Endpoint"];
         var apiKey = _configuration["AzureOpenAI:ApiKey"];
-        
+
         if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
         {
             return null;
@@ -367,99 +312,24 @@ public class VoiceCommandService : IVoiceCommandService
 
         var result = transcript;
 
-        // COFFEE VOCABULARY NORMALIZATION: Fix commonly misrecognized coffee terms
+        // Fix commonly misrecognized terms
         // Speech recognition often mishears domain-specific words - correct them here
-        var coffeeVocabularyFixes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var vocabularyFixes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            // Grind variations
-            {"grand", "grind"},
-            {"grin", "grind"},
-            {"grined", "grind"},
-            {"grinding", "grind"},
-            {"ground", "grind"},  // Context: "ground setting" -> "grind setting"
-            
-            // Dose/dose variations
-            {"doze", "dose"},
-            {"those", "dose"},  // Common mishearing
-            {"doughs", "dose"},
-            
-            // Espresso variations
-            {"expresso", "espresso"},
-            {"express oh", "espresso"},
-            {"s presso", "espresso"},
-            
+            // quest variations
+
+            // summon variations
+            { "salmon", "summon" },
+            { "those", "dose" }, // Common mishearing
+            { "doughs", "dose" },
+
             // Yield/output variations
-            {"yelled", "yield"},
-            {"yeild", "yield"},
-            
-            // Shot variations
-            {"short", "shot"},  // In context of coffee
-            {"shut", "shot"},
-            
-            // Extraction variations
-            {"extra action", "extraction"},
-            {"extra shin", "extraction"},
-            
-            // Portafilter variations
-            {"porta filter", "portafilter"},
-            {"port a filter", "portafilter"},
-            {"quarter filter", "portafilter"},
-            
-            // Tamper variations
-            {"temper", "tamper"},
-            {"tapper", "tamper"},
-            
-            // Puck variations
-            {"pock", "puck"},
-            {"pack", "puck"},
-            
-            // Crema variations
-            {"cream a", "crema"},
-            {"creamer", "crema"},
-            
-            // Bloom variations
-            {"blue", "bloom"},  // In coffee context
-            
-            // Pre-infusion variations
-            {"pre infusion", "preinfusion"},
-            {"pre-infusion", "preinfusion"},
-            
-            // Rating/stars
-            {"store", "star"},
-            {"stores", "stars"},
-            {"stare", "star"},
-            {"stares", "stars"},
-            
-            // Common bean origins often misheard
-            {"ethiopia", "Ethiopia"},
-            {"ethiopian", "Ethiopian"},
-            {"columbia", "Colombia"},
-            {"columbian", "Colombian"},
-            {"brazilian", "Brazilian"},
-            {"brazil", "Brazil"},
-            {"guatemalan", "Guatemalan"},
-            {"guatemala", "Guatemala"},
-            {"costa rican", "Costa Rican"},
-            {"costa rica", "Costa Rica"},
-            {"kenyan", "Kenyan"},
-            {"kenya", "Kenya"},
-            {"sumatran", "Sumatran"},
-            {"sumatra", "Sumatra"},
-            {"yirgacheffe", "Yirgacheffe"},
-            {"your gosh if", "Yirgacheffe"},
-            {"your gosh if a", "Yirgacheffe"},
-            
-            // Common roasters
-            {"counter culture", "Counter Culture"},
-            {"blue bottle", "Blue Bottle"},
-            {"stumped town", "Stumptown"},
-            {"stump town", "Stumptown"},
-            {"intelligencia", "Intelligentsia"},
-            {"intelligence ya", "Intelligentsia"},
+            { "yelled", "yield" },
+            { "yeild", "yield" },
         };
 
         // Apply vocabulary fixes (word boundary aware where possible)
-        foreach (var (misheard, correct) in coffeeVocabularyFixes)
+        foreach (var (misheard, correct) in vocabularyFixes)
         {
             // Use word boundaries to avoid partial replacements
             result = Regex.Replace(result, $@"\b{Regex.Escape(misheard)}\b", correct, RegexOptions.IgnoreCase);
@@ -474,8 +344,8 @@ public class VoiceCommandService : IVoiceCommandService
         // Also handle: "30 four" -> "34" (tens digit + space + word digit)
         var onesWords = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            {"one", "1"}, {"two", "2"}, {"three", "3"}, {"four", "4"}, {"five", "5"},
-            {"six", "6"}, {"seven", "7"}, {"eight", "8"}, {"nine", "9"}
+            { "one", "1" }, { "two", "2" }, { "three", "3" }, { "four", "4" }, { "five", "5" },
+            { "six", "6" }, { "seven", "7" }, { "eight", "8" }, { "nine", "9" }
         };
         foreach (var (word, digit) in onesWords)
         {
@@ -497,7 +367,8 @@ public class VoiceCommandService : IVoiceCommandService
                 if (string.IsNullOrEmpty(val) || val == "∞" || val == "Infinity" || val == "NaN")
                     return false;
                 // Only accept values that parse as valid numbers (use en-US culture to handle Korean phone locale)
-                return double.TryParse(val, NumberStyles.Any, VoiceCommandCulture.EnUS, out var d) && double.IsFinite(d);
+                return double.TryParse(val, NumberStyles.Any, VoiceCommandCulture.EnUS, out var d) &&
+                       double.IsFinite(d);
             })
             .OrderByDescending(r => r.Start)
             .ToList();
@@ -509,7 +380,7 @@ public class VoiceCommandService : IVoiceCommandService
             {
                 // Replace the original text with the numeric value
                 result = result.Remove(recognized.Start, recognized.End - recognized.Start + 1)
-                               .Insert(recognized.Start, value);
+                    .Insert(recognized.Start, value);
             }
         }
 
@@ -529,6 +400,7 @@ public class VoiceCommandService : IVoiceCommandService
             [
                 AIFunctionFactory.Create(GetAvailablePagesToolAsync),
                 AIFunctionFactory.Create(NavigateToGuildAsync),
+                AIFunctionFactory.Create(GenerateQuestAsync)
                 // AIFunctionFactory.Create(NavigateToShotDetailToolAsync),
                 // AIFunctionFactory.Create(NavigateToProfileDetailToolAsync)
             ]
@@ -537,7 +409,8 @@ public class VoiceCommandService : IVoiceCommandService
 
     #region Tool Functions
 
-    [Description("Gets available pages in the app that can be navigated to. Call this to discover navigation options before navigating.")]
+    [Description(
+        "Gets available pages in the app that can be navigated to. Call this to discover navigation options before navigating.")]
     private Task<string> GetAvailablePagesToolAsync()
     {
         _logger.LogInformation("GetAvailablePages tool called");
@@ -568,7 +441,8 @@ public class VoiceCommandService : IVoiceCommandService
 
     [Description("Navigates to a specific page in the app. Use GetAvailablePages first if unsure what pages exist.")]
     private Task<string> NavigateToGuildAsync(
-        [Description("Page name or alias to navigate to (e.g., 'activity', 'new shot', 'settings')")] string pageName)
+        [Description("Page name or alias to navigate to (e.g., 'activity', 'new shot', 'settings')")]
+        string pageName)
     {
         _logger.LogInformation("NavigateTo guild called: {Page}", pageName);
 
@@ -581,7 +455,8 @@ public class VoiceCommandService : IVoiceCommandService
                 // List available options
                 var destinations = _navigationRegistry.GetDestinations();
                 var availablePages = string.Join(", ", destinations.Select(d => d.DisplayName));
-                return Task.FromResult($"Unknown page '{pageName}'. Available pages: {availablePages}. Use GetAvailablePages for more details.");
+                return Task.FromResult(
+                    $"Unknown page '{pageName}'. Available pages: {availablePages}. Use GetAvailablePages for more details.");
             }
 
             var route = destination.Route;
@@ -609,71 +484,38 @@ public class VoiceCommandService : IVoiceCommandService
         }
     }
 
-    // [Description("Navigate to a specific shot's detail page by shot ID. Use this after finding a shot with FindShots or GetLastShot when the user says 'show me' a specific shot.")]
-    // private Task<string> NavigateToShotDetailToolAsync(
-    //     [Description("The shot ID (integer) to navigate to")] int shotId)
-    // {
-    //     _logger.LogInformation("NavigateToShotDetail tool called: {ShotId}", shotId);
-    //
-    //     try
-    //     {
-    //         // Navigate on main thread using the ShotLoggingPage with ShotId prop
-    //         MainThread.BeginInvokeOnMainThread(async () =>
-    //         {
-    //             try
-    //             {
-    //                 await Microsoft.Maui.Controls.Shell.Current.GoToAsync<ShotLoggingPageProps>(
-    //                     "shot-logging",
-    //                     props => props.ShotId = shotId);
-    //             }
-    //             catch (Exception ex)
-    //             {
-    //                 _logger.LogError(ex, "Error navigating to shot detail {ShotId}", shotId);
-    //             }
-    //         });
-    //
-    //         _logger.LogInformation("Navigating via voice to shot detail: {ShotId}", shotId);
-    //         return Task.FromResult($"I've opened the shot details.");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         _logger.LogError(ex, "Error navigating to shot detail via voice");
-    //         return Task.FromResult("Sorry, I couldn't open that shot. Please try again.");
-    //     }
-    // }
-    //
-    // [Description("Navigate to a specific profile's detail/edit page by profile ID. Use this after finding a profile with FindProfiles when the user says 'show me' a specific profile.")]
-    // private Task<string> NavigateToProfileDetailToolAsync(
-    //     [Description("The profile ID (integer) to navigate to")] int profileId)
-    // {
-    //     _logger.LogInformation("NavigateToProfileDetail tool called: {ProfileId}", profileId);
-    //
-    //     try
-    //     {
-    //         // Navigate on main thread using the ProfileFormPage with ProfileId prop
-    //         MainThread.BeginInvokeOnMainThread(async () =>
-    //         {
-    //             try
-    //             {
-    //                 await Microsoft.Maui.Controls.Shell.Current.GoToAsync<ProfileFormPageProps>(
-    //                     "profile-form",
-    //                     props => props.ProfileId = profileId);
-    //             }
-    //             catch (Exception ex)
-    //             {
-    //                 _logger.LogError(ex, "Error navigating to profile detail {ProfileId}", profileId);
-    //             }
-    //         });
-    //
-    //         _logger.LogInformation("Navigating via voice to profile detail: {ProfileId}", profileId);
-    //         return Task.FromResult($"I've opened the profile details.");
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         _logger.LogError(ex, "Error navigating to profile detail via voice");
-    //         return Task.FromResult("Sorry, I couldn't open that profile. Please try again.");
-    //     }
-    // }
+    [Description("Generate a quest")]
+    private async Task<string> GenerateQuestAsync()
+    {
+        _logger.LogInformation("GenerateQuest tool called");
+
+        const string systemPrompt =
+            """
+            You are a medieval quest giver, make sure to provide a detailed and engaging quest that challenges the player's skills and abilities.
+            Consider the player's background, abilities, and the current state of the world when crafting the quest.
+            The quest should be suitable for a medieval setting and should involve a mix of combat, exploration, and puzzle-solving.
+            Be creative and have fun!";
+            """;
+
+        try
+        {
+            var quest = string.Empty;
+
+            await foreach (var chunk in _questGeneratorService.StreamAsync(new AiRequest("Send me on a random quest",
+                               SystemPrompt: systemPrompt)))
+            {
+                await Task.Delay(Random.Shared.Next(35, 110));
+                quest += chunk;
+            }
+
+            return quest;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error finding any elders to generate a quest via voice");
+            return "Sorry, I couldn't find any elders to generate a quest. Please try again.";
+        }
+    }
 
     #endregion
 }

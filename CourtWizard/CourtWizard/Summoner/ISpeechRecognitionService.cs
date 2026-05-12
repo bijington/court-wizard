@@ -1,4 +1,4 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Service for speech-to-text recognition using on-device processing.

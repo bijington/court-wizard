@@ -1,4 +1,4 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// State of the speech recognition service.

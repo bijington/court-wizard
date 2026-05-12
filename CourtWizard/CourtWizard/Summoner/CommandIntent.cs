@@ -1,4 +1,4 @@
-namespace CourtWizard.Speech;
+namespace CourtWizard.Summoner;
 
 /// <summary>
 /// Identifies the action type from a voice command.
